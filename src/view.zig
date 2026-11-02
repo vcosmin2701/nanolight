@@ -31,6 +31,7 @@ pub const Host = struct {
     /// Request a currency conversion, returned through `Nanolight.ratesAnswered`.
     rates: ?*const fn (ctx: *anyopaque, amount: f64, from: []const u8, to: []const u8) void = null,
     files: ?*const fn (ctx: *anyopaque, query: []const u8) void = null,
+    app_opened: ?*const fn (ctx: *anyopaque) void = null,
     /// Shows a search's page in the panel, over `webArea`; null takes it
     /// away. Without it, searches open in the browser.
     preview: ?*const fn (ctx: *anyopaque, url: ?[]const u8) void = null,
@@ -594,6 +595,7 @@ pub const Nanolight = struct {
             },
             .app => {
                 s.index.opened(r.app, s.kv);
+                if (s.host) |h| if (h.app_opened) |opened| opened(h.ctx);
                 s.go(s.index.apps.items[r.app].path);
             },
             .file => s.go(s.found.entries[r.file].path()),
