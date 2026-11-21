@@ -128,6 +128,10 @@ pub const Results = struct {
             for (suggestions[0..@min(suggestions.len, max_apps)]) |i| r.push(.{ .kind = .app, .app = i });
             return;
         }
+        if (files.dedicated(query)) {
+            for (0..found.n) |i| r.push(.{ .kind = .file, .file = @intCast(i), .match = found.entries[i].match });
+            return;
+        }
         if (calc.eval(query)) |v| {
             r.answer = calc.format(&r.answer_buf, v, true);
             r.hex = if (v >= 0 and v < 1e15 and v == @round(v))

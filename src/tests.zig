@@ -54,6 +54,12 @@ pub const Probe = struct {
     opened: [256]u8 = undefined,
     opened_len: usize = 0,
     hidden: bool = false,
+    app_opens: usize = 0,
+
+    fn appOpened(ctx: *anyopaque) void {
+        const p: *Probe = @ptrCast(@alignCast(ctx));
+        p.app_opens += 1;
+    }
 
     fn open(ctx: *anyopaque, target: []const u8) void {
         const p: *Probe = @ptrCast(@alignCast(ctx));
@@ -86,7 +92,7 @@ test "the panel finds, moves, answers and hands off" {
     var probe: Probe = .{};
     var s: view.Nanolight = .{ .index = &ix };
     defer s.query.deinit();
-    s.host = .{ .ctx = &probe, .open = Probe.open, .hide = Probe.hide };
+    s.host = .{ .ctx = &probe, .open = Probe.open, .hide = Probe.hide, .app_opened = Probe.appOpened };
     s.reveal();
     var t: ui.Tester = undefined;
     try t.init(gpa, .init(&s, view.Nanolight.view), .{ .width = view.width, .height = 480, .dark = true });
@@ -120,6 +126,7 @@ test "the panel finds, moves, answers and hands off" {
     try std.testing.expectEqualStrings("/Applications/System Settings.app", probe.opened[0..probe.opened_len]);
     try std.testing.expect(probe.hidden);
     try std.testing.expectEqual(@as(u16, 1), ix.launches.items[ix.find("System Settings").?]);
+    try std.testing.expectEqual(@as(usize, 1), probe.app_opens);
 
     // ⌘2 opens the second row at once: Safari, under System Settings,
     // which was just opened.

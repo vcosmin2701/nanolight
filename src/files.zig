@@ -112,6 +112,26 @@ pub const List = struct {
     }
 };
 
+pub fn dedicated(q: []const u8) bool {
+    return std.ascii.startsWithIgnoreCase(std.mem.trim(u8, q, " \t\r\n"), "file:");
+}
+
+pub fn words(q: []const u8) []const u8 {
+    const trimmed = std.mem.trim(u8, q, " \t\r\n");
+    return if (dedicated(trimmed)) std.mem.trim(u8, trimmed[5..], " \t\r\n") else trimmed;
+}
+
+pub fn reveal(path: []const u8) void {
+    if (!mac) return;
+    const objc = @import("nanoui").objc;
+    const pool = objc.Pool.push();
+    defer pool.pop();
+    const url = objc.msg(objc.Object, objc.class("NSURL"), "fileURLWithPath:", .{objc.nsString(path)});
+    const urls = objc.msg(objc.Object, objc.class("NSArray"), "arrayWithObject:", .{url});
+    const ws = objc.msg(objc.Object, objc.class("NSWorkspace"), "sharedWorkspace", .{});
+    objc.msg(void, ws, "activateFileViewerSelectingURLs:", .{urls});
+}
+
 pub fn isPath(q: []const u8) bool {
     return q.len > 0 and (q[0] == '/' or q[0] == '~');
 }

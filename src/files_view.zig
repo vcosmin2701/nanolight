@@ -71,10 +71,11 @@ pub fn tile(s: *Nanolight, c: *ui.Context, p: Palette, r: Row) void {
 /// Retain matching rows while the worker answers the new query.
 pub fn rebuild(s: *Nanolight) void {
     const q = std.mem.trim(u8, s.query.text(), " \t\r\n");
+    const term = files.words(q);
     if (@import("builtin").os.tag == .macos and s.files_on and
-        (files.isPath(q) or (files.eligible(q) and @import("calc.zig").eval(q) == null)))
+        (files.isPath(term) or (files.eligible(term) and (files.dedicated(q) or @import("calc.zig").eval(term) == null))))
     {
-        s.found.filter(q);
+        s.found.filter(term);
         if (s.host) |host| if (host.files) |ask| ask(host.ctx, q);
     } else s.found.deinit();
 }

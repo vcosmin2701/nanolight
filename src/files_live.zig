@@ -54,7 +54,7 @@ const FileAsk = struct {
     ok: bool = false,
 
     fn run(a: *FileAsk) void {
-        const q = a.text[0..a.len];
+        const q = files.words(a.text[0..a.len]);
         if (files.isPath(q)) {
             files.complete(a.live.app.io, q, &a.found);
             a.ok = true;

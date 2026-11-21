@@ -94,7 +94,11 @@ pub const Live = struct {
     fn host(l: *Live) view.Host {
         const bind = @import("settings_bind.zig");
         bind.box.ctx = l;
-        return .{ .ctx = l, .open = open, .hide = hide, .resize = resize, .suggest = ask, .rates = askRates, .files = if (mac) @import("files_live.zig").askFiles else null, .app_opened = appOpened, .preview = if (mac) showPage else null, .settings = &bind.box };
+        return .{ .ctx = l, .open = open, .hide = hide, .resize = resize, .suggest = ask, .rates = askRates, .files = if (mac) @import("files_live.zig").askFiles else null, .reveal_file = if (mac) revealFile else null, .app_opened = appOpened, .preview = if (mac) showPage else null, .settings = &bind.box };
+    }
+
+    fn revealFile(_: *anyopaque, path: []const u8) void {
+        @import("files.zig").reveal(path);
     }
 
     fn appOpened(ctx: *anyopaque) void {

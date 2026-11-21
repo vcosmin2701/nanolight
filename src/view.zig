@@ -31,6 +31,7 @@ pub const Host = struct {
     /// Request a currency conversion, returned through `Nanolight.ratesAnswered`.
     rates: ?*const fn (ctx: *anyopaque, amount: f64, from: []const u8, to: []const u8) void = null,
     files: ?*const fn (ctx: *anyopaque, query: []const u8) void = null,
+    reveal_file: ?*const fn (ctx: *anyopaque, path: []const u8) void = null,
     app_opened: ?*const fn (ctx: *anyopaque) void = null,
     /// Shows a search's page in the panel, over `webArea`; null takes it
     /// away. Without it, searches open in the browser.
@@ -328,7 +329,7 @@ pub const Nanolight = struct {
         s.fx = null;
         s.fx_pending = false;
         s.fx_failed = false;
-        if (currency.parse(q)) |fxq| {
+        if (if (files.dedicated(q)) null else currency.parse(q)) |fxq| {
             if (s.fx_cache.get(fxq)) |a| {
                 s.fx = a;
             } else if (s.host) |host| {
@@ -338,7 +339,7 @@ pub const Nanolight = struct {
                 } else s.fx_failed = true;
             } else s.fx_failed = true;
         }
-        if (s.host) |host| if (host.suggest) |ask| if (s.suggest_on and suggest.eligible(q) and @import("calc.zig").eval(q) == null and @import("currency.zig").parse(q) == null) {
+        if (s.host) |host| if (host.suggest) |ask| if (!files.dedicated(q) and s.suggest_on and suggest.eligible(q) and @import("calc.zig").eval(q) == null and @import("currency.zig").parse(q) == null) {
             if (!s.cache.lookup(q, &s.web)) {
                 answers.hold(&s.web, &was, q);
                 ask(host.ctx, q);
@@ -616,6 +617,13 @@ pub const Nanolight = struct {
         if (s.res.n == 0) return;
         const r = s.res.rows[@min(s.sel, s.res.n - 1)];
         switch (r.kind) {
+            .file => {
+                if (s.host) |h| if (h.reveal_file) |reveal_file| {
+                    reveal_file(h.ctx, s.found.entries[r.file].path());
+                    return;
+                };
+                s.activate(c);
+            },
             .search_web => s.search(s.query.text(), s.searches_out),
             .suggest => s.search(s.web.get(r.web), s.searches_out),
             else => s.activate(c),

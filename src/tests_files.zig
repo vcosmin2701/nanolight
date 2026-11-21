@@ -5,6 +5,20 @@ const view = @import("view.zig");
 const suggest = @import("suggest.zig");
 const results = @import("results.zig");
 
+test "file prefix returns only local results" {
+    const files = @import("files.zig");
+    var ix: Index = .init(std.testing.allocator);
+    defer ix.deinit();
+    var found: files.List = .{};
+    defer found.deinit();
+    found.add("/tmp/report.txt", false, .{ .score = 1 });
+    var r: results.Results = .{};
+    r.build("FILE: report", &ix, &.{}, &.{"web suggestion"}, &found);
+    try std.testing.expectEqual(@as(usize, 1), r.n);
+    try std.testing.expect(r.rows[0].kind == .file);
+    try std.testing.expectEqualStrings("report", files.words(" FILE: report "));
+}
+
 test "files and extra section heads fit the original window" {
     const gpa = std.testing.allocator;
     var ix: Index = .init(gpa);
